@@ -3,6 +3,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"io"
 	"maps"
@@ -122,6 +123,21 @@ func TestCompletionCommandRenamed(t *testing.T) {
 	assert.Contains(t, out, "source <(app shell-setup bash)")
 	assert.Contains(t, out, "app shell-setup fish > ~/.config/fish/completions/app.fish")
 	assert.NotContains(t, out, "app completion")
+}
+
+func TestCompletionCommandSkipsArgValidator(t *testing.T) {
+	for name, args := range map[string][]string{
+		"without a shell": {"completion"},
+		"with a shell":    {"completion", "bash"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			assert.NotEmpty(t, mustRun(t, &Command{
+				EnableShellCompletion: true,
+				ArgValidator:          func(context.Context, *Command) error { return errors.New("validator ran") },
+				Action:                noop,
+			}, args...))
+		})
+	}
 }
 
 func TestCompletionCommandUnknown(t *testing.T) {

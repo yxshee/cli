@@ -203,6 +203,24 @@ func TestRunArgValidatorOfSubcommand(t *testing.T) {
 	assert.Equal(t, errSub, err)
 }
 
+func TestRunArgValidatorSkipsHelpCommand(t *testing.T) {
+	for _, args := range [][]string{
+		{"help"},
+		{"h"},
+		{"help", "sub"},
+		{"sub", "help"},
+	} {
+		t.Run(strings.Join(args, " "), func(t *testing.T) {
+			out := mustRun(t, &Command{
+				ArgValidator: func(context.Context, *Command) error { return errors.New("validator ran") },
+				Action:       noop,
+				Commands:     []*Command{{Name: "sub", Action: noop}},
+			}, args...)
+			assert.Contains(t, out, "USAGE:")
+		})
+	}
+}
+
 func TestRunBeforeContext(t *testing.T) {
 	type key struct{}
 	before := func(ctx context.Context, cmd *Command) (context.Context, error) {

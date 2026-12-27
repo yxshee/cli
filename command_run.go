@@ -527,7 +527,13 @@ func findCommandNotFound(cmd *Command) CommandNotFoundFunc {
 	return nil
 }
 
+// findArgValidator returns the ArgValidator of cmd, or of its nearest ancestor that sets one.
+// The help and completion commands have none, as an inherited one checks the
+// arguments of the user's commands, not theirs.
 func findArgValidator(cmd *Command) ArgValidatorFunc {
+	if cmd.builtInHelp || cmd.isCompletionCommand {
+		return nil
+	}
 	for c := cmd; c != nil; c = c.parent {
 		if c.ArgValidator != nil {
 			return c.ArgValidator
